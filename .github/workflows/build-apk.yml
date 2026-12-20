@@ -25,13 +25,12 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      # ubuntu-latest 已预装 Android SDK（含已接受的 license），直接使用
+      # ubuntu-latest 已预装 Android SDK（含 android-34 与已接受的 license），直接使用
       - name: Verify Android SDK
         run: |
           echo "ANDROID_HOME=$ANDROID_HOME"
-          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
-          ls "$ANDROID_HOME/platforms" 2>/dev/null || true
-          sdkmanager --version
+          ls "$ANDROID_HOME/platforms" | grep -E 'android-34' && echo "platform android-34 已就绪"
+          ls "$ANDROID_HOME/build-tools" | tail -3
 
       - name: Build latest HTML & sync into assets
         run: |
