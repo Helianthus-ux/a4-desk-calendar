@@ -3,3 +3,9 @@ node_modules/
 *.log
 .idea/
 .vscode/
+
+# Android / Gradle 构建缓存
+.gradle/
+build/
+local.properties
+*.iml
