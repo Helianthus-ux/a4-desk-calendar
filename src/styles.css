@@ -1,0 +1,595 @@
+
+/* ============================================================
+   台历生成器 —— 单文件版
+   页面按真实 A4 尺寸（297mm × 210mm）绘制，屏幕端整体缩放预览，
+   打印端 1:1 输出，所以"看到什么就印出什么"。
+   ============================================================ */
+*{box-sizing:border-box}
+:root{
+  --accent:#e8284a;
+  --paper:#f3e7d7;
+  --paper-deep:#e2d5c3;
+  --ink:#42332b;
+  --ink-soft:rgba(66,51,43,.62);
+  --line:rgba(66,51,43,.22);
+  --ui-bg:#eef1f5;
+  --ui-card:#ffffff;
+  --ui-line:#e5e9f0;
+  --ui-ink:#1f2937;
+  --ui-soft:#6b7280;
+  --pw:297mm;      /* 当前纸张宽（横版 297 / 竖版 210） */
+  --ph:210mm;      /* 当前纸张高（横版 210 / 竖版 297） */
+}
+html,body{height:100%}
+body{
+  margin:0;background:var(--ui-bg);color:var(--ui-ink);
+  font-family:"Microsoft YaHei","PingFang SC","Noto Sans SC",system-ui,sans-serif;
+  display:flex;overflow:hidden;
+  -webkit-print-color-adjust:exact;print-color-adjust:exact;
+}
+
+/* ---------------- 左侧控制台 ---------------- */
+.sidebar{
+  width:318px;flex:none;height:100vh;overflow-y:auto;overflow-x:hidden;
+  background:#fbfcfe;border-right:1px solid var(--ui-line);
+  padding:14px 13px 70px;
+}
+.sidebar::-webkit-scrollbar{width:8px}
+.sidebar::-webkit-scrollbar-thumb{background:#d5dbe5;border-radius:4px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;margin:0 2px 14px;letter-spacing:.02em}
+.brand .bdot{width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px rgba(232,40,74,.12)}
+.brand .ver{margin-left:auto;font-size:10px;font-weight:600;color:#8a93a3;background:#eef1f6;border-radius:20px;padding:2px 8px;letter-spacing:.06em}
+.sec{background:var(--ui-card);border:1px solid var(--ui-line);border-radius:12px;padding:11px 11px 12px;margin-bottom:10px}
+.sec>h3{margin:0 0 9px;font-size:11.5px;font-weight:700;color:#5b6472;letter-spacing:.06em;display:flex;align-items:center;gap:6px}
+.sec>h3 .hint{margin-left:auto;font-weight:500;font-size:10.5px;color:#9aa3b2;letter-spacing:0}
+.row{display:flex;gap:7px}
+.row+.row{margin-top:7px}
+.stepper{display:flex;align-items:center;flex:1;border:1px solid #dde3ec;border-radius:8px;overflow:hidden;background:#fff}
+.stepper button{width:30px;height:32px;border:0;background:#fff;color:#48505e;font-size:15px;line-height:1;cursor:pointer}
+.stepper button:hover{background:#f2f5fa}
+.stepper input{flex:1;width:100%;border:0;text-align:center;font-size:13.5px;font-weight:600;color:#20293a;background:transparent;outline:none;-moz-appearance:textfield;font-family:Oswald,"Microsoft YaHei",sans-serif;letter-spacing:.04em}
+.stepper input::-webkit-outer-spin-button,.stepper input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.sel{flex:1;height:34px;border:1px solid #dde3ec;border-radius:8px;background:#fff;font-size:12.5px;color:#2b3444;padding:0 8px;outline:none;cursor:pointer}
+.btn{flex:1;height:32px;border:1px solid #dde3ec;border-radius:8px;background:#fff;font-size:12.5px;color:#374151;cursor:pointer;transition:.15s;font-family:inherit}
+.btn:hover{border-color:#c3ccda;background:#f8fafd}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.btn.primary:hover{filter:brightness(1.06)}
+.seg{display:flex;gap:6px}
+.seg button{flex:1;height:31px;border:1px solid #dde3ec;border-radius:8px;background:#fff;font-size:12px;color:#4b5563;cursor:pointer;font-family:inherit}
+.seg button.on{background:#1f2937;border-color:#1f2937;color:#fff;font-weight:600}
+.fields{margin-top:9px;display:flex;flex-direction:column;gap:7px}
+.fld{display:flex;align-items:center;gap:8px;font-size:12px;color:#5b6472}
+.fld>span{width:60px;flex:none}
+.fld input{flex:1;height:30px;border:1px solid #dde3ec;border-radius:7px;padding:0 8px;font-size:12px;color:#1f2937;outline:none;font-family:inherit}
+.fld input:focus{border-color:#9aa8bd;box-shadow:0 0 0 3px rgba(31,41,55,.06)}
+.upload{
+  margin-top:9px;border:1px dashed #ccd4e0;border-radius:9px;background:#fafbfd;
+  padding:13px 8px;text-align:center;cursor:pointer;transition:.15s;
+}
+.upload:hover{border-color:var(--accent);background:rgba(232,40,74,.03)}
+.upload.has{border-style:solid;border-color:#c8e0cf;background:#f4fbf6}
+.upload span{display:block;font-size:12px;color:#4b5563}
+.upload small{display:block;font-size:10.5px;color:#9aa3b2;margin-top:3px}
+.slider-row{display:flex;align-items:center;gap:8px;margin-top:9px;font-size:11.5px;color:#5b6472}
+.slider-row>span{width:52px;flex:none}
+.slider-row b{width:38px;text-align:right;font-weight:600;color:#374151;font-size:11.5px}
+input[type=range]{
+  -webkit-appearance:none;appearance:none;flex:1;height:4px;border-radius:4px;
+  background:#e3e8f0;outline:none;
+}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;width:13px;height:13px;border-radius:50%;
+  background:#fff;border:2px solid var(--accent);box-shadow:0 1px 3px rgba(0,0,0,.18);cursor:pointer;
+}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.mode{border:1.5px solid #e3e8f0;border-radius:9px;padding:5px 5px 6px;cursor:pointer;text-align:center;font-size:11px;color:#5b6472;background:#fff;transition:.15s}
+.mode:hover{border-color:#c3ccda}
+.mode.on{border-color:var(--accent);color:#111827;font-weight:600;background:rgba(232,40,74,.04)}
+.mode .mini{height:34px;border-radius:5px;margin-bottom:5px;overflow:hidden;background:#efe7db}
+.chk{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:9px}
+.chk label{display:flex;align-items:center;gap:5px;font-size:11.5px;color:#4b5563;cursor:pointer}
+.chk input{accent-color:var(--accent);width:13px;height:13px;cursor:pointer}
+.swatches{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+.sw{width:23px;height:23px;border-radius:50%;cursor:pointer;border:2px solid #fff;box-shadow:0 0 0 1px #dde3ec;transition:.15s;position:relative}
+.sw.on{box-shadow:0 0 0 2px #1f2937}
+.sw.pick{display:flex;align-items:center;justify-content:center;background:conic-gradient(#ff5252,#ffd166,#4ade80,#38bdf8,#a78bfa,#ff5252);font-size:0;overflow:hidden}
+.sw.pick input{width:100%;height:100%;opacity:0;cursor:pointer;border:0}
+.sub-label{font-size:10.5px;color:#9aa3b2;margin:11px 0 6px;letter-spacing:.04em}
+textarea{width:100%;border:1px solid #dde3ec;border-radius:8px;padding:7px 8px;font-family:inherit;font-size:12px;color:#1f2937;resize:vertical;outline:none;line-height:1.5}
+textarea:focus{border-color:#9aa8bd}
+.notelist{margin-top:8px;display:flex;flex-direction:column;gap:4px;max-height:110px;overflow:auto}
+.notelist .ni{display:flex;gap:6px;font-size:11px;color:#5b6472;background:#f6f8fb;border-radius:6px;padding:4px 6px;line-height:1.45}
+.notelist .ni b{color:var(--accent);font-weight:600;flex:none}
+.notelist .ni span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.notelist .ni i{flex:none;cursor:pointer;color:#b6bdc9;font-style:normal;padding:0 2px}
+.notelist .ni i:hover{color:var(--accent)}
+.tip{font-size:10.5px;color:#9aa3b2;line-height:1.6;margin-top:8px}
+
+/* ---------------- 右侧舞台 ---------------- */
+.main{flex:1;display:flex;flex-direction:column;min-width:0;height:100vh}
+.topbar{
+  height:52px;flex:none;display:flex;align-items:center;gap:10px;padding:0 16px;
+  background:rgba(255,255,255,.86);border-bottom:1px solid var(--ui-line);backdrop-filter:blur(8px);
+}
+.tabs{display:flex;gap:4px;overflow-x:auto;flex:1;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{
+  flex:none;height:28px;padding:0 11px;border-radius:7px;border:1px solid transparent;
+  background:#f2f5f9;color:#5b6472;font-size:12px;cursor:pointer;font-family:inherit;white-space:nowrap;
+}
+.tabs button:hover{background:#e9eef6}
+.tabs button.on{background:#1f2937;color:#fff;font-weight:600}
+.actions{display:flex;gap:7px;flex:none}
+.actions button{height:31px;padding:0 13px;border-radius:8px;border:1px solid #dde3ec;background:#fff;font-size:12px;color:#374151;cursor:pointer;font-family:inherit;white-space:nowrap}
+.actions button:hover{background:#f7f9fc}
+.actions button.solid{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.actions button.solid:hover{filter:brightness(1.06)}
+.actions .seg{width:116px;flex:none;gap:0;border:1px solid #dde3ec;border-radius:8px;overflow:hidden;background:#fff;height:31px}
+.actions .seg button{height:31px;border:0;border-radius:0;background:#fff;font-size:12px;padding:0}
+.actions .seg button:hover{background:#f7f9fc;filter:none}
+.actions .seg button.on{background:#1f2937;color:#fff;font-weight:600}
+.stage{flex:1;overflow:auto;display:flex;align-items:center;justify-content:center;padding:26px}
+.stage::-webkit-scrollbar{width:10px;height:10px}
+.stage::-webkit-scrollbar-thumb{background:#cfd6e0;border-radius:5px}
+.slot{
+  position:relative;flex:none;background:#fff;border-radius:2px;
+  box-shadow:0 18px 48px rgba(20,28,45,.18),0 2px 6px rgba(20,28,45,.08);
+}
+.stack{transform-origin:0 0;position:absolute;top:0;left:0}
+
+/* ---------------- 页面通用 ---------------- */
+.page{
+  position:relative;width:var(--pw);height:var(--ph);background:var(--paper);color:var(--ink);
+  overflow:hidden;display:none;
+}
+.page.on{display:block}
+/* A4 裁切虚线框（红色）：屏幕与打印都画在纸张边界上，方便判断照片哪里会被裁掉 */
+.page::after{
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:30;
+  border:.35mm dashed rgba(214,38,52,.92);
+}
+body.noguide .page::after{display:none}
+/* 顶部线洞（穿线 / 装订孔）：一排圆孔，孔径、孔距、距顶、左边距都能调 */
+.page .punch{position:absolute;left:0;right:0;z-index:31;pointer-events:none;display:none}
+body.holes-on .page .punch{display:block}
+/* 用 border + 渐变画孔（不用 box-shadow：部分浏览器打印时会丢掉阴影，孔就成白点了） */
+.page .punch i{
+  position:absolute;top:0;border-radius:50%;
+  border:.45mm solid rgba(26,23,21,.78);
+  outline:.4mm solid rgba(255,255,255,.7);outline-offset:.05mm;
+  background:radial-gradient(circle at 50% 22%,#ffffff 0 34%,#f4f5f7 58%,#dfe2e7 84%,#c8cdd5 100%);
+}
+.page .photo{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 50%;user-select:none}
+.photo-wrap{position:absolute;overflow:hidden;z-index:2;cursor:grab}
+.photo-wrap:active{cursor:grabbing}
+.photo-wrap .photo{position:relative;z-index:1}
+/* 竖版「两侧柔化填充」：把同一张照片放大模糊垫在后面，照片整张都在、又不会留出空纸边
+   底图装在一个自己裁切的盒子里，照片拖到纸外时柔化层也不会跟着漏出去 */
+.photo-bgc{position:absolute;inset:0;overflow:hidden;z-index:0;pointer-events:none;display:none}
+.photo-bg{
+  display:block;width:100%;height:100%;object-fit:cover;object-position:50% 50%;
+  filter:blur(9mm) saturate(.9) brightness(.94);transform:scale(1.25);
+}
+body.port.fitcontain.fillbg .m-page .photo-bgc{display:block}
+/* 铺满裁切时，整张照片本身就是满的，不需要底下那层 */
+body.port:not(.fitcontain) .photo-bgc{display:none!important}
+/* 编辑时（屏幕上）：整页不裁切，照片可以拖／放大到纸外也看得见；打印时才只留纸内 */
+@media screen{
+  .page{overflow:visible}
+  /* 这三类图框本来就铺满纸面，放大后允许露到纸外（看得见） */
+  .cover .photo-wrap,
+  .m-page.mode-blend .photo-wrap,
+  .m-page.mode-watermark .photo-wrap{overflow:visible}
+}
+/* 封面圆弧会画到纸外，单独用这个盒子裁掉，这样照片仍然能露到纸外 */
+.cover .clipbox{position:absolute;inset:0;overflow:hidden;z-index:2;pointer-events:none}
+.ph-empty{
+  position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:2mm;background:rgba(255,255,255,.26);color:rgba(0,0,0,.34);cursor:pointer;
+  box-shadow:inset 0 0 0 .4mm rgba(0,0,0,.12);
+}
+.ph-empty span{font-size:4mm;letter-spacing:.08em;font-weight:500}
+.ph-empty small{font-size:2.9mm;letter-spacing:.05em;opacity:.8}
+.ph-empty[hidden]{display:none!important}
+/* 封面还没有照片时：换成一个不挡标题的小上传块，并浮在圆弧之上 */
+.cover.no-photo .photo-wrap{z-index:5}
+.cover .ph-empty{
+  inset:auto 15mm 15mm auto;width:62mm;height:28mm;gap:1.4mm;
+  border:.4mm dashed rgba(0,0,0,.3);background:rgba(255,255,255,.62);
+  box-shadow:none;border-radius:1.6mm;color:rgba(0,0,0,.46);
+}
+.cover .ph-empty span{font-size:3.6mm}
+.cover .ph-empty small{font-size:2.6mm;opacity:.85}
+/* 月份页还没有照片时：整块图位描个虚线框，一眼看出这里能点 */
+.m-page .ph-empty{border:.4mm dashed rgba(0,0,0,.26);background:rgba(255,255,255,.2);box-shadow:none}
+
+/* ---------------- 月份页 ---------------- */
+:root{--gw:100%;--ghf:1;--nh:22mm;--lift:0mm;--calbg:94%;--caltile:47%}
+.m-page{--edge:9mm}
+.m-page.mode-band{--edge:13mm}
+.m-page.mode-watermark{--edge:14mm}
+.m-page .body{position:absolute;top:0;height:100%;display:flex;flex-direction:column;z-index:4;
+  padding-top:13mm;padding-bottom:11mm;pointer-events:none}
+.m-page .cal,.m-page .mnotes{pointer-events:auto}
+.m-page .head{flex:none;margin-bottom:2.4mm}
+.m-page .head.al-r{text-align:right}
+.m-page .head.al-l{text-align:left}
+.m-page .yr{font-family:Oswald,sans-serif;font-weight:600;font-size:5.2mm;letter-spacing:.2em;line-height:1;opacity:.8}
+.m-page .cn{font-family:"Noto Sans SC",sans-serif;font-weight:900;line-height:.92;letter-spacing:.01em;margin:1.6mm 0 0}
+.m-page .en{font-family:Oswald,sans-serif;font-weight:600;font-size:8mm;letter-spacing:.05em;line-height:1;margin-top:1.2mm;opacity:.95}
+
+/* 日历网格：宽度 --gw（可超过 100% 压到照片上），高度 --ghf（占可用高度的比例） */
+.m-page .cal{
+  display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:8.6mm repeat(6,1fr);
+  gap:.7mm;width:min(var(--gw),var(--gwmax,100%));margin-top:auto;margin-bottom:var(--lift);
+  flex:1 1 auto;min-height:0;height:auto;
+  max-height:calc((100% - 57mm) * var(--ghf));
+  padding:1mm;border-radius:.6mm;
+  background:color-mix(in srgb,var(--paper) var(--calbg),transparent);
+}
+.m-page.side-left .cal,.m-page.side-left .foot,.m-page.side-left .mnotes{align-self:flex-end}
+.m-page.side-right .cal,.m-page.side-right .foot,.m-page.side-right .mnotes{align-self:flex-start}
+.m-page .wd{display:flex;align-items:center;justify-content:center;font-size:3.7mm;font-weight:600;letter-spacing:.1em;opacity:.85}
+.m-page .wd.we{color:var(--accent);opacity:1}
+/* 日期格：日期在上、农历在下，中间整片留白用来写字 */
+.m-page .cell{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:space-between;
+  padding:1.5mm .5mm;overflow:hidden}
+.m-page .cell .d{font-family:Oswald,sans-serif;font-weight:500;font-size:6.9mm;line-height:1;letter-spacing:.01em}
+.m-page .cell .l{font-family:"Noto Sans SC",sans-serif;font-size:2.95mm;line-height:1;color:var(--ink-soft);letter-spacing:.04em;white-space:nowrap}
+.m-page .cell.we .d{color:var(--accent)}
+.m-page .cell.hol .d{color:var(--accent);font-weight:600}
+.m-page .cell.hol .l{color:var(--accent);font-weight:600}
+.m-page .cell.jq .l{color:var(--accent);font-weight:600}
+.m-page .cell.out{opacity:.3}
+.m-page .cell.today::before{content:"";position:absolute;top:1.1mm;left:50%;width:8.6mm;height:8.6mm;transform:translateX(-50%);border-radius:50%;background:var(--accent);opacity:.14}
+.m-page .cell.today .d{color:var(--accent);font-weight:700}
+.m-page .cell.sel{outline:.4mm solid var(--accent);outline-offset:-.4mm}
+.m-page .cell.has-note .d{border-bottom:.45mm solid var(--accent);padding-bottom:.7mm}
+
+/* 网格风格 */
+.m-page.grid-tile .cell{background:color-mix(in srgb,#ffffff var(--caltile),transparent)}
+.m-page.grid-line .cal{gap:0}
+.m-page.grid-line .cell{box-shadow:inset .25mm .25mm 0 0 var(--line),inset -.25mm -.25mm 0 0 var(--line)}
+.m-page.grid-line .wd{box-shadow:inset .25mm .25mm 0 0 var(--line),inset -.25mm -.25mm 0 0 var(--line)}
+
+.m-page .foot{
+  margin-top:2.4mm;padding-top:3mm;border-top:.25mm solid var(--line);
+  display:flex;align-items:flex-start;justify-content:space-between;gap:5mm;
+  width:min(var(--gw),var(--gwmax,100%));height:9.6mm;overflow:hidden;flex:none;
+}
+.m-page .foot .fl{font-family:Oswald,sans-serif;font-size:2.9mm;letter-spacing:.2em;opacity:.5;white-space:nowrap;padding-top:.6mm}
+
+/* —— 备注栏：勾上"备注栏"就在页脚位置长出一条带横线的书写栏 —— */
+.m-page .mnotes{
+  flex:none;width:min(var(--gw),var(--gwmax,100%));height:var(--nh);
+  margin-top:2.6mm;padding:2.2mm 2.8mm 1.4mm;
+  border:.3mm solid var(--line);border-radius:1mm;
+  background:color-mix(in srgb,var(--paper) 82%,transparent);
+  display:flex;flex-direction:column;overflow:hidden;
+  position:relative;z-index:6;cursor:grab;
+  transform:translate(var(--ndx,0mm),var(--ndy,0mm));
+}
+.m-page .mnotes:active{cursor:grabbing}
+.m-page .mnotes .np-top{display:flex;align-items:baseline;gap:3.4mm;flex:none}
+.m-page .mnotes .np-t{flex:none;font-family:Oswald,sans-serif;font-size:2.45mm;letter-spacing:.16em;opacity:.55;text-transform:uppercase}
+.m-page .mnotes .np-items{flex:1;min-width:0;font-size:2.6mm;line-height:1.3;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m-page .mnotes .np-items b{color:var(--accent);font-weight:600}
+.m-page .mnotes .np-lines{
+  flex:1;margin-top:1.3mm;
+  background-image:repeating-linear-gradient(to bottom,var(--line) 0 .16mm,transparent .16mm 6.4mm);
+  opacity:.72;
+}
+
+/* —— 风格 A：斜切对角 —— */
+.m-page.mode-slant .photo-wrap{top:0;height:100%;width:150mm}
+.m-page.mode-slant.side-left .photo-wrap{left:0;clip-path:polygon(0 0,100% 0,calc(100% - 32mm) 100%,0 100%)}
+.m-page.mode-slant.side-right .photo-wrap{right:0;clip-path:polygon(0 0,100% 0,100% 100%,32mm 100%)}
+.m-page.mode-slant.side-left .body{left:155mm;right:var(--edge)}
+.m-page.mode-slant.side-right .body{left:var(--edge);right:155mm}
+.m-page .edge{position:absolute;display:none;z-index:3;width:.55mm;background:var(--accent);opacity:.8}
+.m-page.no-photo .edge{display:none!important}
+.m-page.no-photo .photo-wrap{background:transparent}
+.m-page.mode-slant.show-edge.side-left .edge{display:block;left:150mm;top:-2mm;height:214mm;transform-origin:top center;transform:rotate(8.66deg)}
+.m-page.mode-slant.show-edge.side-right .edge{display:block;right:150mm;top:-2mm;height:214mm;transform-origin:top center;transform:rotate(-8.66deg)}
+
+/* —— 风格 B：柔化融合 —— */
+.m-page.mode-blend .photo-wrap{inset:0;width:100%;z-index:1}
+.m-page.mode-blend .body{z-index:4}
+.m-page.mode-blend.side-left .body{left:150mm;right:var(--edge)}
+.m-page.mode-blend.side-right .body{left:var(--edge);right:150mm}
+.m-page .veil{position:absolute;inset:0;z-index:2;pointer-events:none}
+.m-page.mode-blend .veil{display:block}
+.m-page.mode-blend.side-left .veil{background:linear-gradient(90deg,rgba(0,0,0,0) 0%,color-mix(in srgb,var(--paper) 35%,transparent) 26%,color-mix(in srgb,var(--paper) 78%,transparent) 40%,var(--paper) 50%)}
+.m-page.mode-blend.side-right .veil{background:linear-gradient(270deg,rgba(0,0,0,0) 0%,color-mix(in srgb,var(--paper) 35%,transparent) 26%,color-mix(in srgb,var(--paper) 78%,transparent) 40%,var(--paper) 50%)}
+
+/* —— 风格 C：竖幅留白 —— */
+.m-page.mode-band .photo-wrap{top:13mm;height:184mm;width:100mm;border-radius:.8mm;box-shadow:0 6mm 16mm rgba(0,0,0,.14)}
+.m-page.mode-band.side-left .photo-wrap{left:13mm}
+.m-page.mode-band.side-right .photo-wrap{right:13mm}
+.m-page.mode-band.side-left .body{left:126mm;right:var(--edge)}
+.m-page.mode-band.side-right .body{left:var(--edge);right:126mm}
+
+/* —— 风格 D：满版水印 —— */
+.m-page.mode-watermark .photo-wrap{inset:0;width:100%;z-index:1}
+.m-page.mode-watermark .wash{position:absolute;inset:0;z-index:2;background:var(--paper);opacity:.74}
+.m-page.mode-watermark .body{top:12mm;height:186mm;left:14mm;right:14mm;padding-top:2mm;padding-bottom:4mm;z-index:4}
+.m-page.mode-watermark .frame{position:absolute;left:11mm;right:11mm;top:11mm;bottom:11mm;border:.35mm solid var(--line);z-index:3;pointer-events:none}
+
+/* ---------------- 封面 ---------------- */
+.cover .photo-wrap{inset:0;width:100%;height:100%;z-index:1}
+/* 拱形款：完整显示时把照片靠右放，正好落在圆弧右边那块空地，人像不会被圆弧挡掉半边 */
+.cover.cov-arc .photo{object-position:100% 50%}
+.cover .arc{position:absolute;left:-110mm;top:-20mm;width:250mm;height:250mm;border-radius:50%;background:var(--paper-deep);z-index:2}
+.cover .arc-line{position:absolute;left:-114mm;top:-24mm;width:258mm;height:258mm;border-radius:50%;border:.3mm solid var(--ink);opacity:.16;z-index:2}
+.cover .covtext{position:absolute;left:17mm;top:50%;transform:translateY(-50%);z-index:4;max-width:120mm;pointer-events:none}
+.cover .cyear{font-family:Oswald,sans-serif;font-weight:600;font-size:52mm;line-height:.84;letter-spacing:.01em}
+.cover .czodiac{font-family:"Noto Sans SC",sans-serif;font-weight:500;font-size:9.4mm;letter-spacing:.2em;margin-top:7mm}
+.cover .cgreet{font-family:Oswald,sans-serif;font-weight:500;font-size:6mm;letter-spacing:.28em;margin-top:4.5mm;opacity:.75}
+.cover.cov-arc .covtext{color:var(--ink)}
+.cover.cov-full .photo-wrap{inset:0;width:100%}
+.cover.cov-full .arc,.cover.cov-full .arc-line{display:none}
+.cover.cov-full .scrim{position:absolute;inset:0;z-index:2;background:linear-gradient(180deg,rgba(0,0,0,.06) 0%,rgba(0,0,0,.12) 45%,rgba(0,0,0,.5) 100%)}
+.cover.cov-full .covtext{left:0;right:0;top:auto;bottom:24mm;transform:none;max-width:none;text-align:center;color:#fff;z-index:4}
+.cover.cov-full .cyear{font-size:44mm}
+.cover.cov-full .cgreet{opacity:.9}
+.cover .cov-badge{position:absolute;left:17mm;bottom:14mm;z-index:4;font-family:Oswald,sans-serif;font-size:3.2mm;letter-spacing:.34em;opacity:.5}
+.cover.cov-full .cov-badge{display:none}
+/* 装饰层不拦截鼠标，保证照片区任何位置都能拖 */
+.cover .arc,.cover .arc-line,.cover .scrim,.m-page .wash,.m-page .frame{pointer-events:none}
+
+/* ---------------- 款式（整体风格） ---------------- */
+/* 标题区附加小元素（每款内容不同） */
+.dc-no{margin-top:2.2mm;font-family:Oswald,sans-serif;font-weight:600;font-size:3.2mm;letter-spacing:.34em;opacity:.5}
+.dc-seal{margin-top:4mm;width:16mm;height:16mm;border:.7mm solid var(--accent);border-radius:2.4mm;color:var(--accent);
+  font-family:"Noto Serif SC",serif;font-weight:700;font-size:6.2mm;line-height:1;display:flex;align-items:center;justify-content:center;
+  writing-mode:vertical-rl;letter-spacing:.08em;transform:rotate(-4deg);opacity:.92}
+.m-page.side-left .dc-seal{margin-left:auto}
+.dc-tag{margin-top:3mm;display:inline-block;padding:1.5mm 3.2mm;background:var(--accent);color:#fff;
+  font-family:Oswald,sans-serif;font-weight:600;font-size:2.9mm;letter-spacing:.28em;transform:rotate(-2.5deg)}
+.dc-dots{margin-top:3mm;display:flex;gap:2.2mm;align-items:center}
+.m-page.side-left .dc-dots{justify-content:flex-end}
+.dc-dots i{width:3.4mm;height:3.4mm;border-radius:50%;display:block}
+.dc-dots i:nth-child(1){background:#ff8a5b}
+.dc-dots i:nth-child(2){background:#ffce4a}
+.dc-dots i:nth-child(3){background:#6fc8dd}
+.dc-dots i:nth-child(4){background:#8ed3a8}
+.dc-v{margin-top:3.4mm;font-family:"Noto Serif SC",serif;font-size:3.2mm;letter-spacing:.3em;writing-mode:vertical-rl;height:19mm;opacity:.55}
+.m-page.side-left .dc-v{margin-left:auto}
+.dc-orn{margin-top:3mm;font-size:2.4mm;letter-spacing:.46em;opacity:.5}
+.dc-soft{margin-top:3.4mm;height:2mm;border-radius:1mm;background:linear-gradient(90deg,#cfe9dd,#f7dfe6,#e7e0f2)}
+
+/* 1 经典斜切：保持原始排印 */
+/* 2 商务风：墨蓝 + 金色分隔线 + 极小字距编号 */
+.m-page.skin-business .cn{font-weight:700!important;font-size:23mm!important;letter-spacing:-.02em}
+.m-page.skin-business .en{font-size:3.4mm;letter-spacing:.56em;opacity:.55;margin-top:3.4mm;font-weight:500}
+.m-page.skin-business .yr{font-size:3.9mm;letter-spacing:.42em;opacity:.5}
+.m-page.skin-business .wd{font-size:2.9mm;letter-spacing:.28em;opacity:.45;font-weight:600}
+.m-page.skin-business .cell .d{font-weight:500;font-size:6.5mm}
+.m-page.skin-business .cell .l{font-size:2.7mm;letter-spacing:.1em;opacity:.78}
+.m-page.skin-business .cal{padding:0}
+.m-page.skin-business .head{padding-bottom:2.6mm;border-bottom:.7mm solid #c8a15a}
+.m-page.skin-business .mnotes{border:0;border-top:.3mm solid #c8a15a;border-radius:0;background:transparent;padding:2.2mm 0 1mm}
+
+/* 3 国潮风：朱红 + 干支印章 + 红底星期条 + 衬线大字 */
+.m-page.skin-guochao .cn{font-family:"Noto Serif SC",serif!important;font-weight:700!important;font-size:24mm!important;letter-spacing:.05em}
+.m-page.skin-guochao .en{font-family:"Noto Serif SC",serif;font-size:4mm;letter-spacing:.42em;opacity:.7;margin-top:2.4mm}
+.m-page.skin-guochao .yr{font-size:3.9mm;letter-spacing:.36em;opacity:.6}
+.m-page.skin-guochao .wd{background:var(--accent);color:#fff;opacity:1;font-weight:600;font-size:3.1mm;letter-spacing:.08em;border-radius:.6mm}
+.m-page.skin-guochao .wd.we{background:#8c1622;color:#fff}
+.m-page.skin-guochao .cell .d{font-family:"Noto Serif SC",serif;font-weight:600;font-size:7mm}
+.m-page.skin-guochao .cal{background:color-mix(in srgb,#ffffff 46%,transparent);padding:1.6mm;gap:1mm}
+.m-page.skin-guochao .cell{background:color-mix(in srgb,#fff 38%,transparent)}
+
+/* 4 文创风：手账虚线格 + 斜贴标 + 方格备注 */
+.m-page.skin-wenchuang .cn{font-weight:800!important;font-size:19mm!important;letter-spacing:.02em}
+.m-page.skin-wenchuang .en{font-size:3.4mm;letter-spacing:.42em;opacity:.55;margin-top:3mm}
+.m-page.skin-wenchuang .yr{font-size:3.8mm;letter-spacing:.34em;opacity:.55}
+.m-page.skin-wenchuang .wd{font-size:2.9mm;letter-spacing:.2em;opacity:.55}
+.m-page.skin-wenchuang .cal{padding:0;background:transparent}
+.m-page.skin-wenchuang .cell{border-right:.22mm dashed var(--line);border-bottom:.22mm dashed var(--line)}
+.m-page.skin-wenchuang .mnotes{border-style:dashed;border-radius:.6mm;
+  background-image:linear-gradient(90deg,var(--line) 0 .16mm,transparent .16mm 6mm)}
+
+/* 5 卡通风：圆角色块 + 彩色星期胶囊 + 描边格 */
+.m-page.skin-cartoon .cn{font-weight:900!important;font-size:22mm!important;letter-spacing:0;color:var(--accent)}
+.m-page.skin-cartoon .en{font-weight:700;font-size:3.6mm;letter-spacing:.24em;opacity:.8;margin-top:2.6mm}
+.m-page.skin-cartoon .wd{background:var(--accent);color:#fff;opacity:1;font-weight:700;font-size:3.1mm;border-radius:1.6mm;margin:0 .6mm}
+.m-page.skin-cartoon .wd.we{background:#ffb03a;color:#7a3b0f}
+.m-page.skin-cartoon .cal{background:color-mix(in srgb,#fff 62%,transparent);border-radius:4mm;padding:2.4mm;gap:1.2mm}
+.m-page.skin-cartoon .cell{border-radius:2.6mm;background:color-mix(in srgb,#fff 72%,transparent);box-shadow:inset 0 0 0 .35mm rgba(0,0,0,.06)}
+.m-page.skin-cartoon .cell .d{font-weight:700;font-size:6.6mm}
+.m-page.skin-cartoon .mnotes{border-radius:3.4mm;border-style:dashed}
+
+/* 6 简约风：极细字体、只有横线、大量留白 */
+.m-page.skin-simple .cn{font-family:"Noto Serif SC",serif!important;font-weight:400!important;font-size:13mm!important;letter-spacing:.24em}
+.m-page.skin-simple .en{font-size:2.7mm;letter-spacing:.62em;opacity:.42;margin-top:4mm;font-weight:500}
+.m-page.skin-simple .yr{font-size:3.4mm;letter-spacing:.5em;opacity:.4}
+.m-page.skin-simple .wd{font-size:2.6mm;letter-spacing:.3em;opacity:.4;font-weight:500;box-shadow:none!important;border-bottom:.2mm solid var(--ink)}
+.m-page.skin-simple .cell .d{font-weight:300;font-size:6.1mm}
+.m-page.skin-simple .cell .l{font-size:2.5mm;opacity:.6}
+.m-page.skin-simple .cal{padding:0;gap:0}
+.m-page.skin-simple .cell{box-shadow:none!important;border-bottom:.18mm solid var(--line)}
+.m-page.skin-simple .mnotes{border:0;border-top:.18mm solid var(--line);border-radius:0;background:transparent;padding-left:0;padding-right:0}
+
+/* 7 复古风：牛皮纸 + 双线画框 + 全衬线 */
+.m-page.skin-vintage .cn{font-family:"Noto Serif SC",serif!important;font-weight:600!important;font-size:23mm!important;letter-spacing:.12em}
+.m-page.skin-vintage .en{font-family:"Noto Serif SC",serif;font-size:4.6mm;letter-spacing:.4em;margin-top:2.4mm}
+.m-page.skin-vintage .yr{font-family:"Noto Serif SC",serif;font-size:4mm;letter-spacing:.34em}
+.m-page.skin-vintage .wd{font-size:2.9mm;letter-spacing:.24em;opacity:.8;border-bottom:.2mm solid var(--line);padding-bottom:1.2mm}
+.m-page.skin-vintage .cell .d{font-family:"Noto Serif SC",serif;font-weight:600;font-size:6.8mm}
+.m-page.skin-vintage::before{content:"";position:absolute;inset:5mm;border:.4mm solid var(--ink);opacity:.45;z-index:7;pointer-events:none}
+.m-page.skin-vintage::after{content:"";position:absolute;inset:6.6mm;border:.2mm solid var(--ink);opacity:.3;z-index:7;pointer-events:none}
+
+/* 8 日系风：和纸纯色、细横线、竖排小字、轻字重 */
+.m-page.skin-japan .cn{font-family:"Noto Serif SC",serif!important;font-weight:400!important;font-size:17mm!important;letter-spacing:.18em}
+.m-page.skin-japan .en{font-size:2.9mm;letter-spacing:.5em;opacity:.5;margin-top:3.4mm}
+.m-page.skin-japan .yr{font-size:3.6mm;letter-spacing:.5em;opacity:.45}
+.m-page.skin-japan .wd{font-size:2.8mm;letter-spacing:.24em;opacity:.45;border-bottom:.18mm solid var(--line);padding-bottom:1mm}
+.m-page.skin-japan .cell .d{font-weight:300;font-size:6.3mm}
+.m-page.skin-japan .cal{padding:0;background:transparent}
+.m-page.skin-japan .mnotes{border:0;border-top:.18mm solid var(--line);border-radius:0;background:transparent}
+
+/* 9 小清新风：薄荷绿 + 圆角格块 + 渐变条 */
+.m-page.skin-fresh .cn{font-weight:700!important;font-size:20mm!important;letter-spacing:.06em}
+.m-page.skin-fresh .en{font-size:3.2mm;letter-spacing:.4em;opacity:.6;margin-top:3mm}
+.m-page.skin-fresh .wd{font-size:3mm;letter-spacing:.2em;opacity:.6}
+.m-page.skin-fresh .cal{border-radius:3.4mm;padding:2.2mm}
+.m-page.skin-fresh .cell{border-radius:2.2mm}
+.m-page.skin-fresh .cell .d{font-weight:500;font-size:6.5mm}
+.m-page.skin-fresh .mnotes{border-radius:2.8mm}
+
+/* 各款的标题排法也不同（不只是换颜色）：横排 / 居中 / 靠右 */
+.m-page.skin-business .head{display:flex;align-items:baseline;gap:3.2mm;text-align:left!important}
+.m-page.skin-business .head .yr{margin:0;align-self:center}
+.m-page.skin-business .head .cn{margin:0;flex:none}
+.m-page.skin-business .head .en{margin:0;align-self:flex-end}
+.m-page.skin-business .head .dc-no{margin:0 0 0 auto;align-self:flex-end}
+.m-page.skin-japan .head{text-align:center!important}
+.m-page.skin-japan .head .dc-v{margin-left:auto;margin-right:auto}
+.m-page.skin-guochao .head{text-align:right!important}
+.m-page.skin-guochao .head .dc-seal{margin-left:auto}
+.m-page.skin-vintage .head{text-align:center!important}
+.m-page.skin-cartoon .head{padding-bottom:1.8mm;border-bottom:.5mm dashed var(--line)}
+.m-page.skin-simple .head{border-bottom:.18mm solid var(--line);padding-bottom:3mm}
+
+/* 封面随款式微调 */
+.cover.skin-business .cyear{letter-spacing:-.02em}
+.cover.skin-business .cgreet{letter-spacing:.34em}
+.cover.skin-guochao .cyear{font-family:"Noto Serif SC",serif;letter-spacing:.02em}
+.cover.skin-guochao .czodiac{font-family:"Noto Serif SC",serif;letter-spacing:.28em}
+.cover.skin-cartoon .cyear{color:var(--accent)}
+.cover.skin-simple .cyear{font-weight:300;letter-spacing:.06em}
+.cover.skin-vintage .cyear{font-family:"Noto Serif SC",serif;letter-spacing:.04em}
+.cover.skin-vintage .arc{background:color-mix(in srgb,var(--paper) 82%,#d9c9a8)}
+.cover.skin-japan .cyear{font-weight:300;letter-spacing:.14em}
+.cover.skin-wenchuang .cgreet{letter-spacing:.34em}
+
+.skins{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.skin{border:1.5px solid #e3e8f0;border-radius:9px;padding:4px;cursor:pointer;background:#fff;transition:.15s}
+.skin:hover{border-color:#c3ccda}
+.skin.on{border-color:var(--accent);box-shadow:0 0 0 2px rgba(232,40,74,.09)}
+.skin .pv{height:30px;border-radius:5px;overflow:hidden;position:relative;margin-bottom:4px;border:1px solid rgba(0,0,0,.05)}
+.skin .pv i{position:absolute;left:0;right:0;bottom:0;height:3px;display:block;opacity:.9}
+.skin .nm{font-size:10px;color:#5b6472;text-align:center;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.skin.on .nm{color:#111827;font-weight:600}
+
+.toast{
+  position:fixed;left:50%;bottom:26px;transform:translate(-50%,14px);z-index:99;
+  background:#1f2937;color:#fff;font-size:12.5px;padding:9px 16px;border-radius:9px;
+  opacity:0;pointer-events:none;transition:.24s;box-shadow:0 10px 28px rgba(0,0,0,.24);
+}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+
+/* ============================================================
+   纵向 A4（210 × 297）—— 真正的另一套排版，不是把横版压扁
+   照片铺在顶部，标题紧贴其下，日期格占满下半页
+   ============================================================ */
+body.port .cover .photo-wrap{top:148mm;left:0;right:0;width:100%;height:149mm}
+body.port .cover.cov-arc .photo-wrap{left:0;width:100%;top:148mm}
+body.port .cover .arc,body.port .cover .arc-line{display:none}
+body.port .cover .photo{object-position:50% 50%!important}
+body.port .cover.cov-arc::before{
+  content:"";position:absolute;left:0;right:0;top:148mm;height:.35mm;background:var(--ink);opacity:.18;z-index:3;
+}
+body.port .cover .covtext{left:17mm;right:17mm;top:24mm;transform:none;max-width:none;text-align:left}
+body.port .cover .cyear{font-size:64mm;line-height:.82}
+body.port .cover .czodiac{font-size:8.6mm;margin-top:8mm}
+body.port .cover .cgreet{font-size:5.2mm;margin-top:6mm;letter-spacing:.34em}
+body.port .cover .cov-badge{left:auto;right:17mm;top:22mm;bottom:auto}
+body.port .cover.cov-full .covtext{bottom:28mm;text-align:center}
+body.port .cover.cov-full .photo-wrap{top:0!important;height:100%!important}
+
+/* 月份页 · 竖版：照片整幅铺满顶部（高度 --fishh 可调），标题与日期格紧随其下 */
+body.port .m-page .photo-wrap{
+  left:0!important;right:0!important;top:0!important;width:100%!important;height:var(--fishh,132mm)!important;
+}
+/* 斜切款只在「铺满裁切」时留那道斜边；整张显示时切成斜角会削照片，故关掉 */
+body.port .m-page.mode-slant .photo-wrap{
+  clip-path:polygon(0 0,100% 0,100% calc(100% - 18mm),0 100%)!important;
+}
+body.port.fitcontain .m-page.mode-slant .photo-wrap{clip-path:none!important}
+body.port .m-page.mode-slant .edge{display:none}
+body.port .m-page.mode-slant.show-edge .edge{
+  display:block;left:-2mm;top:var(--fishh,132mm);width:214mm;height:.55mm;
+  transform-origin:0 0;transform:rotate(-4.9deg);
+}
+body.port .m-page.mode-blend .veil{
+  background:linear-gradient(180deg,rgba(0,0,0,0) 0 calc(var(--fishh,132mm) - 30mm),
+    color-mix(in srgb,var(--paper) 40%,transparent) calc(var(--fishh,132mm) - 12mm),
+    var(--paper) var(--fishh,132mm));
+}
+body.port .m-page.mode-band .photo-wrap{
+  top:9mm!important;left:9mm!important;right:9mm!important;width:auto!important;
+  height:calc(var(--fishh,132mm) - 9mm)!important;border-radius:2mm;
+  box-shadow:0 .7mm 2.2mm rgba(0,0,0,.14);
+}
+/* 满版水印：照片在竖版里铺满整页当底，日历压在上面 */
+body.port .m-page.mode-watermark .photo-wrap{height:100%!important}
+
+body.port .m-page .body{
+  left:13mm!important;right:13mm!important;top:calc(var(--fishh,132mm) + 7mm)!important;
+  height:calc(281mm - var(--fishh,132mm))!important;padding-top:0;padding-bottom:9mm;
+}
+
+body.port .m-page .head{margin-bottom:1.8mm}
+body.port .m-page .yr{font-size:4.2mm;letter-spacing:.26em}
+body.port .m-page .cn{font-size:20mm!important;line-height:.92}
+body.port .m-page .en{font-size:4.2mm;letter-spacing:.16em;margin-top:1.4mm}
+body.port .m-page .cal{
+  max-height:calc((100% - 56mm) * var(--ghf));
+  grid-template-rows:8mm repeat(6,1fr);
+  gap:.7mm;
+  margin-top:0;
+  flex:1 1 auto;
+  width:min(var(--gw),var(--gwmax,184mm))!important;
+}
+body.port .m-page .cell{padding:1mm .6mm}
+/* 竖版也要能出细线网格：把格间距归零，边框线才能连成一片 */
+body.port .m-page.grid-line .cal{gap:0}
+body.port .m-page.grid-line .cell,
+body.port .m-page.grid-line .wd{box-shadow:inset .25mm .25mm 0 0 var(--line),inset -.25mm -.25mm 0 0 var(--line)}
+body.port .m-page .cell .d{font-size:7.2mm}
+body.port .m-page .cell .l{font-size:2.8mm}
+body.port .m-page .wd{font-size:3.8mm}
+body.port .m-page .foot{height:10mm}
+body.port .m-page .mnotes{height:var(--nh);width:min(var(--gw),100%)!important}
+
+/* 竖版 + 照片完整显示：整张照片按原比例铺进顶部整幅（高度 --fishh），人像一个像素都不裁；
+   照片比整幅窄时，左右用同一张照片放大柔化填补，看上去整块照片墙，而不是一张小相片浮在中间 */
+body.port.fitcontain .m-page .photo-wrap{
+  left:0!important;right:0!important;width:100%!important;transform:none!important;
+}
+/* 照片自身只占它原本的宽度，柔化底从它两侧透出来；加一层软投影把交界化成渐隐 */
+body.port.fitcontain .m-page .photo{
+  width:min(calc(var(--fishh,132mm) * var(--ar,.75)),100%)!important;
+  height:100%!important;margin:0 auto;
+  box-shadow:0 0 5mm 0 rgba(0,0,0,.26);
+}
+body.port.fitcontain .m-page.mode-slant .photo-wrap{clip-path:none!important}
+body.port.fitcontain .m-page.mode-slant .edge{display:none!important}
+
+/* 横版 + 照片完整显示：竖幅相框贴着照片本身的长宽比（不留上下空洞） */
+body:not(.port).fitcontain .m-page.mode-band .photo-wrap{
+  height:auto;width:100mm;aspect-ratio:var(--ar,.75);max-height:184mm;
+  top:50%!important;transform:translateY(-50%);
+  max-width:100mm;
+}
+
+/* ---------------- 打印 ---------------- */
+@page{size:297mm 210mm;margin:0}
+@media print{
+  html,body{height:auto;overflow:visible;background:#fff;display:block}
+  .sidebar,.topbar,.toast{display:none!important}
+  .main,.stage{display:block;height:auto;overflow:visible;padding:0}
+  .slot{box-shadow:none;border-radius:0;width:auto!important;height:auto!important;background:none}
+  .stack{position:static;transform:none!important}
+  .page{
+    display:block!important;width:var(--pw);height:var(--ph);margin:0;overflow:hidden!important;
+    page-break-after:always;break-after:page;page-break-inside:avoid;
+  }
+  .page:last-child{page-break-after:auto;break-after:auto}
+  body.print-single .page{display:none!important}
+  body.print-single .page.on{display:block!important}
+  .ph-empty{display:none!important}
+  .photo-wrap{cursor:default;overflow:hidden!important}
+}

@@ -1,0 +1,174 @@
+
+<!-- ==================== 左侧控制台 ==================== -->
+<aside class="sidebar">
+  <div class="brand"><span class="bdot"></span><span>台历生成器</span><span class="ver" id="verBadge">A4 横版</span></div>
+
+  <!-- 整体款式 -->
+  <div class="sec">
+    <h3>整体款式 <span class="hint" id="skinCount">9 款</span></h3>
+    <div class="skins" id="skinList"></div>
+    <div class="tip">点一下整套换版：配色 + 图片编排 + 字体排印一起切。换完还能单独改主题色、换图片编排。</div>
+  </div>
+
+  <!-- 年份 / 月份 -->
+  <div class="sec">
+    <h3>年份 / 月份</h3>
+    <div class="row">
+      <div class="stepper">
+        <button id="yPrev" title="上一年">−</button>
+        <input id="yearInput" type="number" min="1901" max="2099" step="1">
+        <button id="yNext" title="下一年">+</button>
+      </div>
+      <select id="monthSelect" class="sel"></select>
+    </div>
+    <div class="row">
+      <button class="btn" id="prevPage">‹ 上一页</button>
+      <button class="btn" id="nextPage">下一页 ›</button>
+    </div>
+  </div>
+
+  <!-- 封面 -->
+  <div class="sec">
+    <h3>首页设置 <span class="hint" id="coverHint">封面</span></h3>
+    <div class="seg" id="coverStyleSeg">
+      <button data-cov="arc">拱形色块</button>
+      <button data-cov="full">满版照片</button>
+    </div>
+    <div class="fields">
+      <label class="fld"><span>年份数字</span><input id="coverYear" type="text" maxlength="6" placeholder="跟随年份"></label>
+      <label class="fld"><span>生肖文案</span><input id="coverZodiac" type="text" maxlength="18" placeholder="自动：丁未年 羊年"></label>
+      <label class="fld"><span>祝福语</span><input id="coverGreet" type="text" maxlength="26"></label>
+    </div>
+    <div class="upload" id="coverUpload"><span>点击上传封面照片</span><small>也可直接拖拽到封面 · JPG / PNG</small></div>
+    <div class="slider-row"><span>透明度</span><input id="coverOp" type="range" min="0" max="100" step="1"><b id="coverOpVal">100%</b></div>
+    <div class="row"><button class="btn" id="coverReset">取景复位</button></div>
+    <div class="tip">在封面上按住就能拖（自动放大到有移动余量）· 滚轮缩放 · 双击复位。</div>
+  </div>
+
+  <!-- 图片编排 -->
+  <div class="sec">
+    <h3>图片编排 <span class="hint">4 种版式</span></h3>
+    <div class="modes" id="modeList"></div>
+    <div class="sub-label">图片方位</div>
+    <div class="seg" id="sideSeg">
+      <button data-side="auto">自动</button>
+      <button data-side="left">全在左</button>
+      <button data-side="right">全在右</button>
+    </div>
+    <div class="chk">
+      <label><input type="checkbox" id="showEdge">交界描边线</label>
+      <label><input type="checkbox" id="weekStartMon">周一为首</label>
+      <label><input type="checkbox" id="fitWhole">照片完整显示</label>
+      <label><input type="checkbox" id="fitInside">图片限制在纸内</label>
+    </div>
+    <div class="slider-row"><span>照片高度</span><input id="photoH" type="range" min="100" max="138" step="1"><b id="photoHVal">132mm</b></div>
+    <div class="chk">
+      <label><input type="checkbox" id="fillBg">竖版两侧柔化填充</label>
+    </div>
+    <div class="tip">「照片完整显示」=整张照片都放进来、不裁人像（换款、换版式也不会突然少一块）；取消勾选才会铺满裁切。竖版里照片整幅铺在顶部，<b>照片高度</b> 决定这块占多高（往上加了，日历会跟着下移）；手机竖拍的照片按原比例放不进满宽，两侧就用同一张照片放大柔化垫住，人像一个像素都不裁。不勾「限制在纸内」时，图片能拖到纸外，纸外部分看得见，打印时才裁掉。</div>
+  </div>
+
+  <!-- 当前页图片 -->
+  <div class="sec">
+    <h3>当前页图片 <span class="hint" id="photoHint">一月</span></h3>
+    <div class="upload" id="monthUpload"><span class="u-t">点击 / 拖拽上传</span><small>建议竖版人像或 4:3 照片，≥1600px</small></div>
+    <div class="slider-row"><span>透明度</span><input id="mOp" type="range" min="0" max="100" step="1"><b id="mOpVal">100%</b></div>
+    <div class="row">
+      <button class="btn" id="resetPos">取景复位</button>
+      <button class="btn" id="applyAllOp">透明度应用全部</button>
+    </div>
+    <div class="tip">在图片上按住拖动取景 · 滚轮缩放 · 双击复位。「照片完整显示」时不放大也不裁切，滚轮往上放大才裁边。</div>
+  </div>
+
+  <!-- 日历内容 -->
+  <div class="sec">
+    <h3>日历内容</h3>
+    <div class="chk">
+      <label><input type="checkbox" id="showLunar">农历</label>
+      <label><input type="checkbox" id="showFestival">节日</label>
+      <label><input type="checkbox" id="showJieqi">节气</label>
+      <label><input type="checkbox" id="showNotes">备注栏</label>
+      <label><input type="checkbox" id="gridLine">细线网格</label>
+      <label><input type="checkbox" id="showGuide">A4 虚线框</label>
+    </div>
+    <div class="fields" style="margin-top:9px">
+      <label class="fld"><span>页脚文字</span><input id="footerText" type="text" maxlength="24"></label>
+    </div>
+  </div>
+
+  <!-- 月格尺寸 -->
+  <div class="sec">
+    <h3>月格尺寸 <span class="hint">可压到照片上</span></h3>
+    <div class="slider-row"><span>格宽</span><input id="gridW" type="range" min="55" max="165" step="1"><b id="gridWVal">100%</b></div>
+    <div class="slider-row"><span>格高</span><input id="gridH" type="range" min="55" max="100" step="1"><b id="gridHVal">100%</b></div>
+    <div class="slider-row"><span>整体上移</span><input id="gridLift" type="range" min="0" max="45" step="1"><b id="gridLiftVal">0mm</b></div>
+    <div class="slider-row"><span>底色不透明</span><input id="calOp" type="range" min="0" max="100" step="1"><b id="calOpVal">94%</b></div>
+    <div class="slider-row"><span>备注栏高</span><input id="notesH" type="range" min="12" max="45" step="1"><b id="notesHVal">22mm</b></div>
+    <div class="row"><button class="btn" id="notesReset">备注栏位置复位</button></div>
+    <div class="tip">格宽超过 100% 会朝照片方向长出去、压在图片上；「整体上移」把整块月格往上提。备注栏在页面上直接拖就能挪位置（双击复位），开了备注栏就不再印页脚文字。</div>
+  </div>
+
+  <!-- 线洞（穿线孔） -->
+  <div class="sec">
+    <h3>线洞 <span class="hint" id="holeCount">共 6 孔</span></h3>
+    <div class="chk">
+      <label><input type="checkbox" id="holes">顶部穿线洞</label>
+    </div>
+    <div class="slider-row"><span>孔径</span><input id="holeD" type="range" min="3" max="8" step="0.5"><b id="holeDVal">5mm</b></div>
+    <div class="slider-row"><span>孔距</span><input id="holeGap" type="range" min="10" max="60" step="1"><b id="holeGapVal">28mm</b></div>
+    <div class="slider-row"><span>距顶</span><input id="holeY" type="range" min="4" max="26" step="1"><b id="holeYVal">10mm</b></div>
+    <div class="slider-row"><span>左边距</span><input id="holeX" type="range" min="8" max="120" step="1"><b id="holeXVal">40mm</b></div>
+    <div class="tip">在每页顶上打一排孔，用来穿线、装订或挂起来。孔距是<b>孔中心到孔中心</b>，纸宽放不下会自动少一个；孔位＝这一排离纸顶多远。先按当前参数打一张纸试孔，合适了再整本打印。</div>
+  </div>
+
+  <!-- 配色 -->
+  <div class="sec">
+    <h3>主题配色</h3>
+    <div class="swatches" id="themeSw"></div>
+    <div class="sub-label">纸张底色</div>
+    <div class="swatches" id="paperSw"></div>
+  </div>
+
+  <!-- 日期备注 -->
+  <div class="sec">
+    <h3>日期备注 <span class="hint" id="noteHint">未选择日期</span></h3>
+    <textarea id="noteText" rows="2" placeholder="点击日历中的某一格，再在这里写备注…"></textarea>
+    <div class="row" style="margin-top:7px">
+      <button class="btn primary" id="saveNote">保存备注</button>
+      <button class="btn" id="delNote">删除</button>
+    </div>
+    <div class="notelist" id="noteList"></div>
+  </div>
+
+  <!-- 导出 -->
+  <div class="sec">
+    <h3>打印 / 导出</h3>
+    <div class="row">
+      <button class="btn" id="pdfBtn">导出 PDF</button>
+      <button class="btn" id="resetBtn">恢复默认</button>
+    </div>
+    <div class="tip">导出 PDF：在打印窗口里把「目标」选为「另存为 PDF」，纸张 A4，方向跟着上面的「横版 / 竖版」自动一致，边距设为「无」，并勾选「背景图形」。<br><b>边距不选「无」或没勾背景图形，打出来就和编辑页不一样（会被缩小、底色变白）——这是浏览器打印设置，不是排版跑偏。</b>虚线框就是 A4 边界，框外的照片打印时会被裁掉。<br><b>农历/节气/节日算法已内置在本文件里；字体首次打开需联网，断网时自动改用系统字体（版式、字号、位置不变）。</b></div>
+  </div>
+</aside>
+
+<!-- ==================== 右侧舞台 ==================== -->
+<main class="main">
+  <div class="topbar">
+    <div class="tabs" id="tabs"></div>
+    <div class="actions">
+      <div class="seg" id="orientSeg" title="切换纸张方向">
+        <button data-o="land">横版</button>
+        <button data-o="port">竖版</button>
+      </div>
+      <button id="printOne">打印当前页</button>
+      <button id="printAll" class="solid">导出 / 打印</button>
+    </div>
+  </div>
+  <div class="stage" id="stage">
+    <div class="slot" id="slot"><div class="stack" id="stack"></div></div>
+  </div>
+</main>
+
+<div class="toast" id="toast"></div>
+<input type="file" id="filePicker" accept="image/*" hidden>
+
