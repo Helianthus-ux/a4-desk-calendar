@@ -1,17 +1,24 @@
 
-<!-- ==================== 左侧控制台 ==================== -->
-<aside class="sidebar">
+<!-- ==================== 移动端顶部栏 ==================== -->
+<div class="m-topbar">
+  <span class="m-logo"><i></i>台历生成器</span>
+  <button class="m-icon" id="mExport" title="导出/打印">导出</button>
+</div>
+
+<!-- ==================== 左侧控制台（桌面）/ 底部抽屉（手机） ==================== -->
+<aside class="sidebar" id="sidebar">
+  <div class="drawer-handle" id="drawerHandle"><span></span></div>
   <div class="brand"><span class="bdot"></span><span>台历生成器</span><span class="ver" id="verBadge">A4 横版</span></div>
 
   <!-- 整体款式 -->
-  <div class="sec">
+  <div class="sec" data-sec="style">
     <h3>整体款式 <span class="hint" id="skinCount">9 款</span></h3>
     <div class="skins" id="skinList"></div>
     <div class="tip">点一下整套换版：配色 + 图片编排 + 字体排印一起切。换完还能单独改主题色、换图片编排。</div>
   </div>
 
   <!-- 年份 / 月份 -->
-  <div class="sec">
+  <div class="sec" data-sec="cal">
     <h3>年份 / 月份</h3>
     <div class="row">
       <div class="stepper">
@@ -28,7 +35,7 @@
   </div>
 
   <!-- 封面 -->
-  <div class="sec">
+  <div class="sec" data-sec="photo">
     <h3>首页设置 <span class="hint" id="coverHint">封面</span></h3>
     <div class="seg" id="coverStyleSeg">
       <button data-cov="arc">拱形色块</button>
@@ -41,12 +48,13 @@
     </div>
     <div class="upload" id="coverUpload"><span>点击上传封面照片</span><small>也可直接拖拽到封面 · JPG / PNG</small></div>
     <div class="slider-row"><span>透明度</span><input id="coverOp" type="range" min="0" max="100" step="1"><b id="coverOpVal">100%</b></div>
+    <div class="slider-row"><span>缩放</span><input id="coverZoom" type="range" min="100" max="260" step="1"><b id="coverZoomVal">100%</b></div>
     <div class="row"><button class="btn" id="coverReset">取景复位</button></div>
-    <div class="tip">在封面上按住就能拖（自动放大到有移动余量）· 滚轮缩放 · 双击复位。</div>
+    <div class="tip">在封面上按住拖动取景 · 用「缩放」滑块放大 · 长按图片复位。</div>
   </div>
 
   <!-- 图片编排 -->
-  <div class="sec">
+  <div class="sec" data-sec="photo">
     <h3>图片编排 <span class="hint">4 种版式</span></h3>
     <div class="modes" id="modeList"></div>
     <div class="sub-label">图片方位</div>
@@ -69,19 +77,20 @@
   </div>
 
   <!-- 当前页图片 -->
-  <div class="sec">
+  <div class="sec" data-sec="photo">
     <h3>当前页图片 <span class="hint" id="photoHint">一月</span></h3>
     <div class="upload" id="monthUpload"><span class="u-t">点击 / 拖拽上传</span><small>建议竖版人像或 4:3 照片，≥1600px</small></div>
     <div class="slider-row"><span>透明度</span><input id="mOp" type="range" min="0" max="100" step="1"><b id="mOpVal">100%</b></div>
+    <div class="slider-row"><span>缩放</span><input id="mZoom" type="range" min="100" max="260" step="1"><b id="mZoomVal">100%</b></div>
     <div class="row">
       <button class="btn" id="resetPos">取景复位</button>
       <button class="btn" id="applyAllOp">透明度应用全部</button>
     </div>
-    <div class="tip">在图片上按住拖动取景 · 滚轮缩放 · 双击复位。「照片完整显示」时不放大也不裁切，滚轮往上放大才裁边。</div>
+    <div class="tip">在图片上按住拖动取景 · 用「缩放」滑块放大 · 长按图片复位。「照片完整显示」时不放大也不裁切，放大后才裁边。</div>
   </div>
 
   <!-- 日历内容 -->
-  <div class="sec">
+  <div class="sec" data-sec="cal">
     <h3>日历内容</h3>
     <div class="chk">
       <label><input type="checkbox" id="showLunar">农历</label>
@@ -97,7 +106,7 @@
   </div>
 
   <!-- 月格尺寸 -->
-  <div class="sec">
+  <div class="sec" data-sec="layout">
     <h3>月格尺寸 <span class="hint">可压到照片上</span></h3>
     <div class="slider-row"><span>格宽</span><input id="gridW" type="range" min="55" max="165" step="1"><b id="gridWVal">100%</b></div>
     <div class="slider-row"><span>格高</span><input id="gridH" type="range" min="55" max="100" step="1"><b id="gridHVal">100%</b></div>
@@ -105,11 +114,11 @@
     <div class="slider-row"><span>底色不透明</span><input id="calOp" type="range" min="0" max="100" step="1"><b id="calOpVal">94%</b></div>
     <div class="slider-row"><span>备注栏高</span><input id="notesH" type="range" min="12" max="45" step="1"><b id="notesHVal">22mm</b></div>
     <div class="row"><button class="btn" id="notesReset">备注栏位置复位</button></div>
-    <div class="tip">格宽超过 100% 会朝照片方向长出去、压在图片上；「整体上移」把整块月格往上提。备注栏在页面上直接拖就能挪位置（双击复位），开了备注栏就不再印页脚文字。</div>
+    <div class="tip">格宽超过 100% 会朝照片方向长出去、压在图片上；「整体上移」把整块月格往上提。备注栏在页面上直接拖就能挪位置（长按复位），开了备注栏就不再印页脚文字。</div>
   </div>
 
   <!-- 线洞（穿线孔） -->
-  <div class="sec">
+  <div class="sec" data-sec="layout">
     <h3>线洞 <span class="hint" id="holeCount">共 6 孔</span></h3>
     <div class="chk">
       <label><input type="checkbox" id="holes">顶部穿线洞</label>
@@ -122,7 +131,7 @@
   </div>
 
   <!-- 配色 -->
-  <div class="sec">
+  <div class="sec" data-sec="style">
     <h3>主题配色</h3>
     <div class="swatches" id="themeSw"></div>
     <div class="sub-label">纸张底色</div>
@@ -130,7 +139,7 @@
   </div>
 
   <!-- 日期备注 -->
-  <div class="sec">
+  <div class="sec" data-sec="cal">
     <h3>日期备注 <span class="hint" id="noteHint">未选择日期</span></h3>
     <textarea id="noteText" rows="2" placeholder="点击日历中的某一格，再在这里写备注…"></textarea>
     <div class="row" style="margin-top:7px">
@@ -141,7 +150,7 @@
   </div>
 
   <!-- 导出 -->
-  <div class="sec">
+  <div class="sec" data-sec="export">
     <h3>打印 / 导出</h3>
     <div class="row">
       <button class="btn" id="pdfBtn">导出 PDF</button>
@@ -167,8 +176,22 @@
   <div class="stage" id="stage">
     <div class="slot" id="slot"><div class="stack" id="stack"></div></div>
   </div>
+  <div class="m-pagebar">
+    <button id="mPrev">‹</button>
+    <span id="mPageLabel">封面</span>
+    <button id="mNext">›</button>
+  </div>
 </main>
+
+<!-- ==================== 移动端底部导航 ==================== -->
+<nav class="m-nav" id="mNav">
+  <button data-tab="style"><span>🎨</span>款式</button>
+  <button data-tab="photo"><span>🖼</span>照片</button>
+  <button data-tab="cal"><span>📅</span>日历</button>
+  <button data-tab="layout"><span>⚙</span>版面</button>
+  <button data-tab="more"><span>⋯</span>更多</button>
+</nav>
+<div class="m-scrim" id="mScrim"></div>
 
 <div class="toast" id="toast"></div>
 <input type="file" id="filePicker" accept="image/*" hidden>
-

@@ -505,9 +505,10 @@ function pageMM(){ return S.orient === 'port' ? {w:210, h:297} : {w:297, h:210};
 function pagePx(){ const m = pageMM(); return {w:m.w * PX_PER_MM, h:m.h * PX_PER_MM}; }
 
 function fit(){
-  const padX = 60, padY = 74;
-  const w = Math.max(240, stage.clientWidth - padX);
-  const h = Math.max(200, stage.clientHeight - padY);
+  const mob = window.matchMedia('(max-width:820px)').matches;
+  const padX = mob ? 16 : 60, padY = mob ? 18 : 74;
+  const w = Math.max(160, stage.clientWidth - padX);
+  const h = Math.max(160, stage.clientHeight - padY);
   const px = pagePx();
   const s = Math.min(w / px.w, h / px.h);
   stack.style.transform = 'scale(' + s + ')';
@@ -521,6 +522,7 @@ function setPage(i, silent){
   pages.forEach((p, idx) => p.classList.toggle('on', idx === S.page));
   syncTabs();
   syncUI();
+  if(typeof syncMobilePageBar === 'function') syncMobilePageBar();
   if(!silent) saveState();
 }
 
@@ -655,8 +657,10 @@ function syncUI(){
   $('#monthUpload').classList.toggle('has', !!S.photos[key]);
   $('#monthUpload .u-t').textContent = S.photos[key] ? '点击更换本月图片' : '点击 / 拖拽上传';
   $('#mOp').value = c.op; $('#mOpVal').textContent = c.op + '%';
+  if($('#mZoom')){ $('#mZoom').value = c.zoom; $('#mZoomVal').textContent = c.zoom + '%'; }
   const cc = cfgOf('cover');
   $('#coverOp').value = cc.op; $('#coverOpVal').textContent = cc.op + '%';
+  if($('#coverZoom')){ $('#coverZoom').value = cc.zoom; $('#coverZoomVal').textContent = cc.zoom + '%'; }
   $('#gridW').value = S.gridW; $('#gridWVal').textContent = S.gridW + '%';
   $('#gridH').value = S.gridH; $('#gridHVal').textContent = S.gridH + '%';
   $('#gridLift').value = S.gridLift; $('#gridLiftVal').textContent = S.gridLift + 'mm';
@@ -1127,6 +1131,171 @@ function bindSidebar(){
 }
 
 /* =========================================================
+   移动端交互：底部抽屉 / 导航分组 / 缩放滑块 / 双指缩放 / 长按复位
+   ========================================================= */
+function isMobile(){ return window.matchMedia('(max-width:820px)').matches; }
+
+// 每个底部 Tab 对应显示的 sec 判定：返回 true 表示该 sec 归此 tab
+function secBelongsTo(sec, tab){
+  const g = sec.dataset.sec;
+  if(tab === 'more') return !!(sec.querySelector('#yearInput') || sec.querySelector('#noteText') || sec.querySelector('#pdfBtn'));
+  return g === tab;
+}
+function openDrawer(tab){
+  document.body.classList.add('drawer-open');
+  document.querySelectorAll('.sidebar .sec').forEach(s => {
+    s.classList.toggle('show', secBelongsTo(s, tab));
+  });
+  document.querySelectorAll('.m-nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  const sb = document.getElementById('sidebar');
+  if(sb) sb.scrollTop = 0;
+}
+function closeDrawer(){
+  document.body.classList.remove('drawer-open');
+  document.querySelectorAll('.m-nav button').forEach(b => b.classList.remove('on'));
+}
+
+function syncMobilePageBar(){
+  const lab = document.getElementById('mPageLabel');
+  if(lab) lab.textContent = S.page === 0 ? '封面' : (MONTH_CN[S.page - 1] + '月');
+}
+
+function initMobile(){
+  const nav = document.getElementById('mNav');
+  const scrim = document.getElementById('mScrim');
+  const handle = document.getElementById('drawerHandle');
+
+  // 底部导航：点当前项收起，点其它项打开对应分组
+  if(nav){
+    nav.addEventListener('click', e => {
+      const b = e.target.closest('button');
+      if(!b) return;
+      const tab = b.dataset.tab;
+      if(document.body.classList.contains('drawer-open') && b.classList.contains('on')){
+        closeDrawer();
+        return;
+      }
+      openDrawer(tab);
+    });
+  }
+  if(scrim) scrim.addEventListener('click', closeDrawer);
+  if(handle) handle.addEventListener('click', closeDrawer);
+
+  // 顶部导出按钮
+  const exp = document.getElementById('mExport');
+  if(exp) exp.addEventListener('click', () => {
+    document.body.classList.remove('print-single');
+    setTimeout(() => window.print(), 60);
+  });
+
+  // 底部翻页
+  const prev = document.getElementById('mPrev');
+  const next = document.getElementById('mNext');
+  if(prev) prev.addEventListener('click', () => { setPage(S.page - 1); syncMobilePageBar(); });
+  if(next) next.addEventListener('click', () => { setPage(S.page + 1); syncMobilePageBar(); });
+
+  // 缩放滑块：封面 / 当前页
+  const cz = document.getElementById('coverZoom');
+  if(cz) cz.addEventListener('input', e => {
+    const c = cfgOf('cover');
+    c.zoom = +e.target.value;
+    document.getElementById('coverZoomVal').textContent = c.zoom + '%';
+    const wrap = document.querySelector('.page.cover .photo-wrap');
+    if(wrap) applyPhotoStyle('cover', wrap);
+    saveState();
+  });
+  const mz = document.getElementById('mZoom');
+  if(mz) mz.addEventListener('input', e => {
+    const key = S.page === 0 ? 'cover' : S.page;
+    const c = cfgOf(key);
+    c.zoom = +e.target.value;
+    document.getElementById('mZoomVal').textContent = c.zoom + '%';
+    const wrap = document.querySelector('.page.on .photo-wrap');
+    if(wrap) applyPhotoStyle(key, wrap);
+    saveState();
+  });
+
+  // 双指捏合缩放（pointer events）：记录两指距离，变化时改 zoom
+  let pinch = null;
+  stack.addEventListener('pointerdown', e => {
+    if(e.pointerType === 'touch'){
+      activePointers.set(e.pointerId, {x:e.clientX, y:e.clientY});
+      if(activePointers.size === 2){
+        const pts = [...activePointers.values()];
+        pinch = {dist:Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y), startZoom:currentZoom()};
+        drag = null; ndrag = null;   // 双指时取消单指拖动
+      }
+    }
+  }, true);
+  stack.addEventListener('pointermove', e => {
+    if(e.pointerType === 'touch' && activePointers.has(e.pointerId)){
+      activePointers.set(e.pointerId, {x:e.clientX, y:e.clientY});
+      if(pinch && activePointers.size === 2){
+        const pts = [...activePointers.values()];
+        const d = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        setCurrentZoom(clamp(pinch.startZoom * d / Math.max(1, pinch.dist), 100, 260));
+        e.preventDefault();
+      }
+    }
+  }, true);
+  const endPinch = e => {
+    if(e.pointerType === 'touch'){
+      activePointers.delete(e.pointerId);
+      if(activePointers.size < 2) pinch = null;
+    }
+  };
+  stack.addEventListener('pointerup', endPinch, true);
+  stack.addEventListener('pointercancel', endPinch, true);
+
+  // 长按复位（替代桌面双击）：在图片/备注栏上按住 550ms
+  let holdTimer = null;
+  stack.addEventListener('pointerdown', e => {
+    if(e.pointerType !== 'touch') return;
+    const wrap = e.target.closest('.photo-wrap');
+    const nb = e.target.closest('.mnotes');
+    if(!wrap && !nb) return;
+    holdTimer = setTimeout(() => {
+      if(nb){ S.notesDx = 0; S.notesDy = 0; applyNotesOffset(); saveState(); toast('备注栏已复位'); }
+      else if(wrap && S.photos[wrap.dataset.key]){
+        const c = cfgOf(wrap.dataset.key);
+        c.x = 50; c.y = 50; c.zoom = baseZoom();
+        applyPhotoStyle(wrap.dataset.key, wrap); syncUI(); saveState();
+        toast('取景已复位');
+      }
+      drag = null; ndrag = null;
+      holdTimer = null;
+    }, 550);
+  }, true);
+  const cancelHold = () => { if(holdTimer){ clearTimeout(holdTimer); holdTimer = null; } };
+  stack.addEventListener('pointerup', cancelHold, true);
+  stack.addEventListener('pointercancel', cancelHold, true);
+  stack.addEventListener('pointermove', e => {
+    if(holdTimer && e.pointerType === 'touch'){
+      // 移动超过阈值取消长按
+      if(!holdTimer._sx){ holdTimer._sx = e.clientX; holdTimer._sy = e.clientY; }
+      if(Math.hypot(e.clientX - holdTimer._sx, e.clientY - holdTimer._sy) > 10) cancelHold();
+    }
+  }, true);
+
+  // 翻页时页码由 setPage() 内直接调用 syncMobilePageBar() 同步
+}
+
+const activePointers = new Map();
+function currentZoom(){
+  const key = S.page === 0 ? 'cover' : S.page;
+  return cfgOf(key).zoom;
+}
+function setCurrentZoom(z){
+  const key = S.page === 0 ? 'cover' : S.page;
+  const c = cfgOf(key);
+  c.zoom = z;
+  const wrap = document.querySelector('.page.on .photo-wrap');
+  if(wrap) applyPhotoStyle(key, wrap);
+  syncUI();
+  saveState();
+}
+
+/* =========================================================
    启动
    ========================================================= */
 function toast(msg){
@@ -1143,4 +1312,6 @@ applyTheme();
 buildAll();
 fit();
 syncUI();
+initMobile();
+syncMobilePageBar();
 setTimeout(fit, 120);
